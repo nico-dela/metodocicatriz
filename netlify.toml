@@ -34,6 +34,10 @@
   for = "/assets/pdfs/*"
   [headers.values]
     Cache-Control = "public, max-age=2592000"
+    # Netlify Brotli-compresses PDFs on plain GETs (Content-Encoding: br, ~1% saving). Any
+    # encoding other than identity makes PDF.js disable HTTP range requests and download the
+    # whole file, defeating linearization. Cache-Control no-transform is ignored by Netlify.
+    Content-Encoding = "identity"
 
 [[headers]]
   for = "/css/*"
