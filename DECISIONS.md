@@ -22,6 +22,13 @@ New entries are in English.
 
 <!-- New entries below this line -->
 
+## 2026-12-18 19:40:00 — Instagram icon aligned with the footer legend
+
+- What: in `css/home-critical.css` the `.instagram-link` is now an in-flow flex item of the fixed `footer` (removed `position: fixed; bottom: 0; right: 10px`); the footer spans `left/right` with `justify-content: space-between` and `align-items: center` (was `flex-end` on mobile and landscape). Landscape/short viewports use a 36 px icon (was 26 px). Asset version bumped to `20261218d`.
+- Why: the icon was pinned to the viewport corner independently of the legend, so it looked tucked away and sat lower than the text. Measured icon-center vs legend-center delta is 0 px at 365x801, 740x360, 1024x495 and 1440x900; no overlap with the legend or the open button.
+- Rejected: moving it into the top nav or centering it under "Mapa de procesos" (the owner asked for it on the same horizontal line as the legend).
+- Pending: white icon on very light photos relies on the drop shadow for contrast (same as before). `css/home.css` is not loaded by any page and still has the old `.instagram-link` rules.
+
 ## 2026-12-18 19:15:00 — Netlify preview: force `Content-Encoding: identity` on PDFs
 
 - What: added `Content-Encoding = "identity"` to the `/assets/pdfs/*` header rule in `netlify.toml`.
