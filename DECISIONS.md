@@ -22,6 +22,13 @@ New entries are in English.
 
 <!-- New entries below this line -->
 
+## 2026-12-18 19:15:00 — Netlify preview: force `Content-Encoding: identity` on PDFs
+
+- What: added `Content-Encoding = "identity"` to the `/assets/pdfs/*` header rule in `netlify.toml`.
+- Why: the Netlify preview (ensayoscicatriz.netlify.app) Brotli-compressed PDFs on plain GETs (`Content-Encoding: br`, only ~1% smaller). PDF.js disables range requests whenever `Content-Encoding` is not `identity`, so it downloaded the whole 25 MB file (one `200`, 6.6 s) and the linearization had no effect there. After the change, PDF.js on the preview made 16 requests, all `206`, 3.78 MB total, first page rendered in ~3.0 s (cache-busted URL, viewer options). Production (cicatriz.ar, GitHub Pages behind Cloudflare) never compressed PDFs and was unaffected.
+- Rejected: `Cache-Control: no-transform` (deployed and tested; Netlify still sent `br`).
+- Pending: `netlify.toml` only applies to Netlify; if the host ever changes, re-check that PDFs are served without a `Content-Encoding` header (`curl -sI -H 'Accept-Encoding: br' <pdf-url>` must not show one on a plain GET).
+
 ## 2026-12-18 18:45:00 — Faster first PDF load (modal + standalone viewer)
 
 - What: (1) losslessly linearized all 20 PDFs in `assets/pdfs/` (same names, page counts verified against git HEAD, total size 167.7 -> 167.1 MB); (2) `getDocument({ url, disableAutoFetch: true, disableStream: true, rangeChunkSize: 262144 })` in `js/random-pdf.js` and `js/pdf-loader.js`, so PDF.js fetches only the byte ranges it needs; (3) page 1 renders immediately, pages 2..N are sized placeholders rendered by an `IntersectionObserver` (`rootMargin: 150% 0px`) as they near the viewport; the modal disconnects the observer in `cancelCurrentLoad` and keeps the `pdfLoadGeneration` checks. Extracted `getModalRenderScale` from `renderPageForMobileQuality`. Asset version bumped to `20261218c`. Skill `modern-web-guidance` updated via `npx modern-web-guidance@latest install` (project copy in `.agents/skills/`, `skills-lock.json`).
