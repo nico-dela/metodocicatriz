@@ -503,6 +503,12 @@ footer {
   transition: transform 0.3s ease;
 }
 
+.instagram-link svg {
+  display: block;
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+}
+
 .instagram-link:hover {
   transform: scale(1.1);
 }
@@ -560,7 +566,7 @@ footer {
     flex-shrink: 0;
   }
 
-  .instagram-link img {
+  .instagram-link svg {
     width: 36px;
     height: 36px;
   }
@@ -601,7 +607,7 @@ footer {
     max-width: calc(100vw - 70px);
   }
 
-  .instagram-link img {
+  .instagram-link svg {
     width: 32px;
     height: 32px;
   }
@@ -705,7 +711,7 @@ footer {
     right: 6px;
   }
 
-  .instagram-link img {
+  .instagram-link svg {
     width: 26px;
     height: 26px;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));

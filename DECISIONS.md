@@ -30,6 +30,13 @@ New entries are in English.
 - Rejected: downsampling the heaviest PDFs to 150 dpi (extra quality loss; revisit if first-page time is still too slow on mobile); `content-visibility` (the guide targets DOM layout cost, not PDF.js canvases drawn from JS); `qpdf` (needs sudo; used `pikepdf` in a throwaway venv instead).
 - Pending: re-measure on the live site after deploy (baseline: ~8.5 s to first page for the 22.9 MB PDF). Any PDF replaced later must be linearized again (`qpdf --linearize in.pdf out.pdf`), otherwise it loses the fast first page. Snyk flagged the `modern-web-guidance` skill as "Critical Risk" during install; review https://skills.sh/GoogleChrome/modern-web-guidance/modern-web-guidance/security/snyk, and decide whether to commit `.agents/` and `skills-lock.json`. `pages/pdf-viewer.html` `<link rel="expect">` and the other pending items from the audit entry are unchanged.
 
+## 2026-12-18 18:35:00 — Inline SVG Instagram icon on home
+
+- What: replaced the `instagram-icon.webp` `<img>` in the `index.html` footer link with an inline white-outline SVG (`stroke="currentColor"`), added `aria-label` on the link, and extended the `.instagram-link img` size rules in `css/home-critical.css` to `svg` (48/36/32/26 px) plus a base white colour and `drop-shadow`. Asset version bumped to `20261218b` (`js/home-boot.js` and the `?v=` tags), which also covers the earlier same-day audit changes.
+- Why: the old 68x61 raster was blurry at 48 px and on high-density screens, was not square (rendered squashed at 48x48), and cost an extra request. The SVG is sharp at every size.
+- Rejected: Instagram brand gradient logo (clashes with the white footer text over the photo backgrounds).
+- Pending: `assets/images/instagram-icon.webp` is no longer referenced by `index.html` and can be deleted; `css/home.css` still has unused `.instagram-link img` rules.
+
 ## 2026-12-18 18:30:00 — Modern Web Guidance audit (home, bio, PDF viewer)
 
 - What: removed `loading="lazy"` from the above-the-fold `#boton-abrir`; set `fetchPriority = "low"` on the next-visit background preload; added `font-size-adjust: from-font` to the C_tesis `.artist-name` rules (`home-critical.css`, `navigation.css`); enabled cross-document view transitions (`@view-transition`, disabled under `prefers-reduced-motion: reduce`) in `home-critical.css` and `base.css`, with `<link rel="expect" blocking="render">` on `#leyenda-home`, `#site-nav` (new id on the bio `<nav>`) and `#pdf-viewer-title`.
