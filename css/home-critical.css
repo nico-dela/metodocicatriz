@@ -480,11 +480,12 @@ footer {
   position: fixed;
   bottom: 15px;
   left: 20px;
+  right: 20px;
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .footer-text {
@@ -495,11 +496,10 @@ footer {
   max-width: 90vw;
 }
 
+/* In-flow flex item of the footer: vertically centered with the legend text. */
 .instagram-link {
-  position: fixed;
-  bottom: 0px;
-  right: 10px;
-  z-index: 10;
+  flex-shrink: 0;
+  line-height: 0;
   transition: transform 0.3s ease;
 }
 
@@ -552,7 +552,7 @@ footer {
     right: 12px;
     bottom: 8px;
     flex-direction: row;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
   }
 
@@ -686,7 +686,7 @@ footer {
     right: 8px;
     bottom: max(6px, env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    align-items: flex-end;
+    align-items: center;
     z-index: 20;
   }
 
@@ -706,14 +706,9 @@ footer {
     box-decoration-break: clone;
   }
 
-  .instagram-link {
-    bottom: max(6px, env(safe-area-inset-bottom, 0px));
-    right: 6px;
-  }
-
   .instagram-link svg {
-    width: 26px;
-    height: 26px;
+    width: 36px;
+    height: 36px;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
   }
 }

@@ -6,7 +6,7 @@
 
   // Bump on every deploy, together with the ?v= tags in the HTML pages:
   // Cloudflare caches JS/CSS for hours, HTML and the manifest for minutes.
-  var ASSET_VERSION = "20261218c";
+  var ASSET_VERSION = "20261218d";
   window.CICATRIZ_ASSET_VERSION = ASSET_VERSION;
 
   function withAssetVersion(path) {
