@@ -48,7 +48,9 @@ class PdfLoader {
 
   async loadManifest() {
     try {
-      const response = await fetch("../assets/pdfs/manifest.json");
+      const response = await fetch("../assets/pdfs/manifest.json", {
+        cache: "no-cache",
+      });
       if (response.ok) {
         const data = await response.json();
         this.pdfEntries = this.normalizeManifestEntries(data.pdfs || []);

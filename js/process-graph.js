@@ -714,15 +714,20 @@
     });
   }
 
+  function withAssetVersion(path) {
+    var version = window.CICATRIZ_ASSET_VERSION;
+    return version ? path + "?v=" + version : path;
+  }
+
   function ensureProcessGraphCss() {
     if (document.getElementById("process-graph-css")) return;
     var link = document.createElement("link");
     link.id = "process-graph-css";
     link.rel = "stylesheet";
     var isInSubdir = window.location.pathname.indexOf("/pages/") !== -1;
-    link.href = isInSubdir
-      ? "../css/process-graph.css"
-      : "css/process-graph.css";
+    link.href = withAssetVersion(
+      isInSubdir ? "../css/process-graph.css" : "css/process-graph.css",
+    );
     document.head.appendChild(link);
   }
 
@@ -1384,12 +1389,12 @@
       return window.ensurePdfStack();
     }
     var base = window.location.pathname.indexOf("/pages/") !== -1 ? "../" : "";
-    return loadScriptOnce(base + "js/pdf-link-layer.js")
+    return loadScriptOnce(withAssetVersion(base + "js/pdf-link-layer.js"))
       .then(function () {
-        return loadScriptOnce(base + "js/embed-viewer.js");
+        return loadScriptOnce(withAssetVersion(base + "js/embed-viewer.js"));
       })
       .then(function () {
-        return loadScriptOnce(base + "js/random-pdf.js");
+        return loadScriptOnce(withAssetVersion(base + "js/random-pdf.js"));
       });
   }
 
@@ -2049,7 +2054,7 @@
       return files.map(normalizeEntry).filter(Boolean).filter(hasLink);
     }
     try {
-      var response = await fetch(getPaths().manifest);
+      var response = await fetch(getPaths().manifest, { cache: "no-cache" });
       if (!response.ok) return [];
       var data = await response.json();
       // Temporarily hide info-only nodes (no file/url) until content is ready.

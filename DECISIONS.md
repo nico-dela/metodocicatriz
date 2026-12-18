@@ -22,6 +22,14 @@ New entries are in English.
 
 <!-- New entries below this line -->
 
+## 2026-12-18 18:20:00 — Cache-bust JS/CSS after deploys
+
+- What: added `?v=20261218` to local script/stylesheet tags in `index.html` and `pages/*.html`. `js/home-boot.js` defines `ASSET_VERSION` (exposed as `window.CICATRIZ_ASSET_VERSION`), and the lazy loaders in `home-boot.js`, `random-pdf.js` and `process-graph.js` append it. PDF manifest fetches use `cache: "no-cache"`.
+- Why: production (`cicatriz.ar`) is GitHub Pages behind Cloudflare, not Netlify, so `netlify.toml` headers only affect the preview. Cloudflare caches JS for 4 h but HTML/manifest for 10 min, so after the manifest switched from `pdfs` to `processes`, browsers paired an old `random-pdf.js` with the new manifest and got "No hay PDFs disponibles".
+- Release step: on every deploy that changes JS/CSS, bump the version in `js/home-boot.js` and in the `?v=` tags of `index.html`, `pages/bio.html` and `pages/pdf-viewer.html` (same value).
+- Rejected: purging Cloudflare manually on each deploy (easy to forget, needs dashboard access); content-hashed filenames (needs a build step the project doesn't have).
+- Pending: `RenderingCancelledException` from cancelled PDF renders is still logged as an error in `random-pdf.js`.
+
 ## 2026-12-18 18:05:00 — Node-graph icon for the process-map toggle
 
 - What: replaced the `☰` glyph on `.pdf-selector-toggle` (PDF modal toolbar) with an inline SVG node graph (4 connected nodes); sizing moved from `font-size` to `svg` width/height, including mobile overrides.

@@ -50,11 +50,18 @@
 
   function ensurePdfViewerCss() {
     if (document.getElementById("pdf-viewer-css")) return;
+  function withAssetVersion(path) {
+    const version = window.CICATRIZ_ASSET_VERSION;
+    return version ? path + "?v=" + version : path;
+  }
+
     const link = document.createElement("link");
     link.id = "pdf-viewer-css";
     link.rel = "stylesheet";
     const isInSubdir = window.location.pathname.includes("/pages/");
-    link.href = isInSubdir ? "../css/pdf-viewer.css" : "css/pdf-viewer.css";
+    link.href = withAssetVersion(
+      isInSubdir ? "../css/pdf-viewer.css" : "css/pdf-viewer.css",
+    );
     document.head.appendChild(link);
   }
 
@@ -141,7 +148,7 @@
   async function loadManifest() {
     const paths = getPaths();
     try {
-      const response = await fetch(paths.manifest);
+      const response = await fetch(paths.manifest, { cache: "no-cache" });
       if (response.ok) {
         const data = await response.json();
         const raw = Array.isArray(data.processes)
@@ -380,14 +387,16 @@
       link.id = "process-graph-css";
       link.rel = "stylesheet";
       const isInSubdir = window.location.pathname.includes("/pages/");
-      link.href = isInSubdir
-        ? "../css/process-graph.css"
-        : "css/process-graph.css";
+      link.href = withAssetVersion(
+        isInSubdir ? "../css/process-graph.css" : "css/process-graph.css",
+      );
       document.head.appendChild(link);
     }
     return loadScript(
-      (window.location.pathname.includes("/pages/") ? "../" : "") +
-        "js/process-graph.js",
+      withAssetVersion(
+        (window.location.pathname.includes("/pages/") ? "../" : "") +
+          "js/process-graph.js",
+      ),
     );
   }
 

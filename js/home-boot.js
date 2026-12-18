@@ -4,6 +4,15 @@
 (function () {
   "use strict";
 
+  // Bump on every deploy, together with the ?v= tags in the HTML pages:
+  // Cloudflare caches JS/CSS for hours, HTML and the manifest for minutes.
+  var ASSET_VERSION = "20261218c";
+  window.CICATRIZ_ASSET_VERSION = ASSET_VERSION;
+
+  function withAssetVersion(path) {
+    return path + "?v=" + ASSET_VERSION;
+  }
+
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       if (document.querySelector('script[src="' + src + '"]')) {
@@ -25,12 +34,12 @@
   function ensurePdfStack() {
     if (window.PdfModal) return Promise.resolve();
     if (pdfStackPromise) return pdfStackPromise;
-    pdfStackPromise = loadScript("js/pdf-link-layer.js")
+    pdfStackPromise = loadScript(withAssetVersion("js/pdf-link-layer.js"))
       .then(function () {
-        return loadScript("js/embed-viewer.js");
+        return loadScript(withAssetVersion("js/embed-viewer.js"));
       })
       .then(function () {
-        return loadScript("js/random-pdf.js");
+        return loadScript(withAssetVersion("js/random-pdf.js"));
       });
     return pdfStackPromise;
   }
@@ -48,11 +57,11 @@
       var link = document.createElement("link");
       link.id = "process-graph-css";
       link.rel = "stylesheet";
-      link.href = "css/process-graph.css";
+      link.href = withAssetVersion("css/process-graph.css");
       document.head.appendChild(link);
     }
     var script = document.createElement("script");
-    script.src = "js/process-graph.js";
+    script.src = withAssetVersion("js/process-graph.js");
     script.onload = function () {
       if (
         window.ProcessGraph &&
@@ -99,7 +108,7 @@
         var link = document.createElement("link");
         link.id = "process-graph-css";
         link.rel = "stylesheet";
-        link.href = "css/process-graph.css";
+        link.href = withAssetVersion("css/process-graph.css");
         document.head.appendChild(link);
       },
       { once: true },
