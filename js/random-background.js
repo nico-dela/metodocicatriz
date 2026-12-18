@@ -153,6 +153,7 @@ class RandomBackground {
       if (!next) return;
       const img = new Image();
       img.decoding = "async";
+      img.fetchPriority = "low";
       img.src = this.resolveUrl(next);
     };
     if ("requestIdleCallback" in window) {

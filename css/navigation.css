@@ -21,6 +21,7 @@
 
 .nav-left .artist-name {
   font-family: "C_tesis", serif;
+  font-size-adjust: from-font;
   font-size: 26px;
   font-weight: bold;
   color: var(--color-text);

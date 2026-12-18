@@ -12,6 +12,16 @@
   font-display: swap;
 }
 
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -88,6 +98,7 @@ body {
 
 .nav-left .artist-name {
   font-family: "C_tesis", serif;
+  font-size-adjust: from-font;
   font-size: 26px;
   font-weight: bold;
   color: var(--color-text);
