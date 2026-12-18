@@ -150,7 +150,7 @@
   outline-offset: 3px;
 }
 
-/* Lista de procesos (☰) en la barra superior (no tapa el PDF ni los enlaces) */
+/* Botón del mapa de procesos (icono de grafo) en la barra superior (no tapa el PDF ni los enlaces) */
 .pdf-selector-toggle {
   position: static;
   flex-shrink: 0;
@@ -159,7 +159,6 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  font-size: 22px;
   line-height: 1;
   cursor: pointer;
   color: #222;
@@ -170,6 +169,12 @@
     background 0.2s ease,
     transform 0.2s ease,
     box-shadow 0.2s ease;
+}
+
+.pdf-selector-toggle svg {
+  width: 24px;
+  height: 24px;
+  display: block;
 }
 
 .pdf-selector-toggle:hover {
@@ -252,7 +257,11 @@
   .pdf-selector-toggle {
     width: 44px;
     height: 44px;
-    font-size: 20px;
+  }
+
+  .pdf-selector-toggle svg {
+    width: 22px;
+    height: 22px;
   }
 }
 
@@ -435,7 +444,11 @@
   .pdf-selector-toggle {
     width: 40px;
     height: 40px;
-    font-size: 18px;
+  }
+
+  .pdf-selector-toggle svg {
+    width: 20px;
+    height: 20px;
   }
 
   .pdf-selector-overlay {

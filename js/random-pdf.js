@@ -202,7 +202,13 @@
           <p id="pdf-modal-title" class="pdf-modal-title" aria-live="polite"></p>
           <div class="pdf-modal-toolbar-actions">
             <button type="button" class="pdf-selector-toggle" title="Mapa de procesos" aria-label="Mapa de procesos">
-              ☰
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M12 7.5V10M10.5 13.4L7.3 16.3M13.5 13.4L16.7 16.3"/>
+                <circle cx="12" cy="5" r="2.5"/>
+                <circle cx="12" cy="12" r="2"/>
+                <circle cx="5.5" cy="18" r="2.5"/>
+                <circle cx="18.5" cy="18" r="2.5"/>
+              </svg>
             </button>
             <button type="button" class="pdf-modal-close" aria-label="Cerrar">&times;</button>
           </div>
@@ -342,7 +348,7 @@
     openProcessMapFromToggle();
   }
 
-  /** ☰ → mapa de procesos (PoC), en lugar del listado archivo. */
+  /** Botón de la barra → mapa de procesos (PoC), en lugar del listado archivo. */
   function openProcessMapFromToggle() {
     closePdfSelector();
 

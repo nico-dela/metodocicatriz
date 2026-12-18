@@ -22,6 +22,13 @@ New entries are in English.
 
 <!-- New entries below this line -->
 
+## 2026-12-18 18:05:00 — Node-graph icon for the process-map toggle
+
+- What: replaced the `☰` glyph on `.pdf-selector-toggle` (PDF modal toolbar) with an inline SVG node graph (4 connected nodes); sizing moved from `font-size` to `svg` width/height, including mobile overrides.
+- Why: the button opens the process map (a node graph), and a hamburger implied a plain menu/list.
+- Rejected: 3-node layout (reads as a generic "share" icon) and an icon font/CDN (extra dependency).
+- Pending: none.
+
 ## 2026-09-19 13:35:00 — Fix PDF tap on the map (mobile)
 
 - What: opening the map preloads the PDF stack; tapping a node with `file`, `openNode` waits for `PdfModal` (via `ensurePdfStack` / on-demand load) before opening the modal.
