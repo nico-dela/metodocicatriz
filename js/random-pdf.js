@@ -14,6 +14,8 @@
   let currentLoadingTask = null;
   /** Se incrementa al cancelar o abrir otro PDF; invalida renders en curso. */
   let pdfLoadGeneration = 0;
+  /** Renders pages 2..N only when their placeholder nears the viewport. */
+  let pageObserver = null;
 
   // *** VARIABLE: Controlar si el selector está visible ***
   let isSelectorVisible = false;
@@ -48,13 +50,13 @@
     });
   }
 
-  function ensurePdfViewerCss() {
-    if (document.getElementById("pdf-viewer-css")) return;
   function withAssetVersion(path) {
     const version = window.CICATRIZ_ASSET_VERSION;
     return version ? path + "?v=" + version : path;
   }
 
+  function ensurePdfViewerCss() {
+    if (document.getElementById("pdf-viewer-css")) return;
     const link = document.createElement("link");
     link.id = "pdf-viewer-css";
     link.rel = "stylesheet";
@@ -471,7 +473,13 @@
         currentLoadingTask = null;
       }
 
-      const loadingTask = window.pdfjsLib.getDocument(pdfUrl);
+      // Range requests: fetch only the bytes needed for the pages being rendered.
+      const loadingTask = window.pdfjsLib.getDocument({
+        url: pdfUrl,
+        disableAutoFetch: true,
+        disableStream: true,
+        rangeChunkSize: 262144,
+      });
       currentLoadingTask = loadingTask;
 
       const pdfDoc = await loadingTask.promise;
@@ -481,13 +489,7 @@
       }
 
       content.innerHTML = "";
-
-      for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
-        if (gen !== pdfLoadGeneration) {
-          return;
-        }
-        await renderPageForMobileQuality(pdfDoc, pageNum, content, gen);
-      }
+      await renderPagesLazily(pdfDoc, content, gen);
     } catch (error) {
       if (error.name === "AbortError" || error.message.includes("destroy")) {
         return;
@@ -497,35 +499,97 @@
     }
   }
 
-  async function renderPageForMobileQuality(pdfDoc, pageNum, container, gen) {
+  function getModalRenderScale(page) {
+    const viewport = page.getViewport({ scale: 1 });
+    const originalWidth = viewport.width;
+
+    if (!isMobile) {
+      return (window.innerWidth - 100) / originalWidth;
+    }
+    if (originalWidth > viewport.height) {
+      return 0.9;
+    }
+    const containerWidth = window.innerWidth - 20;
+    return Math.max((containerWidth * 0.9) / originalWidth, 0.7);
+  }
+
+  function disconnectPageObserver() {
+    if (pageObserver) {
+      pageObserver.disconnect();
+      pageObserver = null;
+    }
+  }
+
+  /** Empty page box sized like page 1 so the scrollbar is stable before pages render. */
+  function createPageSlot(pageNum, size) {
+    const slot = document.createElement("div");
+    slot.className = "pdf-page-container";
+    slot.dataset.pageNum = String(pageNum);
+    slot.style.width = size.width + "px";
+    slot.style.aspectRatio = size.width + " / " + size.height;
+    return slot;
+  }
+
+  function observePageSlots(pdfDoc, slots, container, gen) {
+    disconnectPageObserver();
+    pageObserver = new IntersectionObserver(
+      function (entries, observer) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          renderPageForMobileQuality(
+            pdfDoc,
+            Number(entry.target.dataset.pageNum),
+            container,
+            gen,
+            entry.target,
+          );
+        });
+      },
+      { rootMargin: "150% 0px" },
+    );
+    slots.forEach(function (slot) {
+      pageObserver.observe(slot);
+    });
+  }
+
+  /** Page 1 renders right away; the rest render as they approach the viewport. */
+  async function renderPagesLazily(pdfDoc, container, gen) {
+    const firstPage = await pdfDoc.getPage(1);
+    if (gen !== pdfLoadGeneration) return;
+
+    const size = firstPage.getViewport({
+      scale: getModalRenderScale(firstPage),
+    });
+    const slots = [];
+    for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+      const slot = createPageSlot(pageNum, size);
+      container.appendChild(slot);
+      slots.push(slot);
+    }
+
+    await renderPageForMobileQuality(pdfDoc, 1, container, gen, slots[0]);
+    if (gen !== pdfLoadGeneration) return;
+    observePageSlots(pdfDoc, slots.slice(1), container, gen);
+  }
+
+  async function renderPageForMobileQuality(
+    pdfDoc,
+    pageNum,
+    container,
+    gen,
+    slot,
+  ) {
     try {
       const page = await pdfDoc.getPage(pageNum);
       if (gen !== pdfLoadGeneration) {
         return;
       }
-      const viewport = page.getViewport({ scale: 1 });
-      const originalWidth = viewport.width;
-      const originalHeight = viewport.height;
-      const isLandscape = originalWidth > originalHeight;
+      const renderViewport = page.getViewport({
+        scale: getModalRenderScale(page),
+      });
 
-      let scale;
-
-      if (isMobile) {
-        if (isLandscape) {
-          scale = 0.9;
-        } else {
-          const containerWidth = window.innerWidth - 20;
-          scale = (containerWidth * 0.9) / originalWidth;
-          scale = Math.max(scale, 0.7);
-        }
-      } else {
-        const containerWidth = window.innerWidth - 100;
-        scale = containerWidth / originalWidth;
-      }
-
-      const renderViewport = page.getViewport({ scale: scale });
-
-      const pageDiv = document.createElement("div");
+      const pageDiv = slot || document.createElement("div");
       pageDiv.className = "pdf-page-container";
 
       const canvas = document.createElement("canvas");
@@ -578,13 +642,29 @@
       }
 
       pageDiv.appendChild(wrapped.wrap);
-      container.appendChild(pageDiv);
+      if (slot) {
+        slot.style.width = "";
+        slot.style.aspectRatio = "";
+      } else {
+        container.appendChild(pageDiv);
+      }
     } catch (error) {
       if (error.name === "AbortError") {
         return;
       }
       console.error("Error renderizando PDF pág. " + pageNum + ":", error);
+      markPageFailed(slot, gen);
     }
+  }
+
+  /** PDF.js caches a failed page, so a retry on this document cannot succeed: say so instead of a blank box. */
+  function markPageFailed(slot, gen) {
+    if (!slot || gen !== pdfLoadGeneration) return;
+    slot.classList.add("pdf-page-error");
+    slot.textContent =
+      currentLanguage === "en"
+        ? "This page could not be loaded. Reopen the document to try again."
+        : "No se pudo cargar esta página. Volvé a abrir el documento para reintentar.";
   }
 
   function openPdf(pdfFile) {
@@ -629,6 +709,7 @@
   // *** FUNCIÓN PARA CANCELAR CARGA ACTUAL ***
   function cancelCurrentLoad() {
     pdfLoadGeneration++;
+    disconnectPageObserver();
 
     if (currentLoadingTask) {
       try {

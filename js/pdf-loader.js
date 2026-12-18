@@ -7,6 +7,7 @@ class PdfLoader {
     this.pdfDoc = null;
     this.viewer = null;
     this.pdfEntries = [];
+    this.pageObserver = null;
   }
 
   formatFilename(filename) {
@@ -113,17 +114,19 @@ class PdfLoader {
           "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
       }
 
-      // Cargar el PDF
-      const loadingTask = window.pdfjsLib.getDocument(pdfUrl);
+      // Cargar el PDF con range requests: solo se piden los bytes necesarios
+      const loadingTask = window.pdfjsLib.getDocument({
+        url: pdfUrl,
+        disableAutoFetch: true,
+        disableStream: true,
+        rangeChunkSize: 262144,
+      });
       this.pdfDoc = await loadingTask.promise;
 
       // Limpiar viewer
       this.viewer.innerHTML = "";
 
-      // Renderizar todas las páginas
-      for (let pageNum = 1; pageNum <= this.pdfDoc.numPages; pageNum++) {
-        await this.renderPage(pageNum);
-      }
+      await this.renderPagesLazily();
       this.viewer.setAttribute("aria-busy", "false");
     } catch (error) {
       console.error("Error cargando PDF:", error);
@@ -132,12 +135,67 @@ class PdfLoader {
     }
   }
 
-  async renderPage(pageNum) {
+  /** La página 1 se renderiza ya; el resto al acercarse al viewport. */
+  async renderPagesLazily() {
+    const firstPage = await this.pdfDoc.getPage(1);
+    const firstHeight = firstPage.getViewport({
+      scale: this.calculateOptimalScale(firstPage),
+    }).height;
+
+    const slots = [];
+    for (let pageNum = 1; pageNum <= this.pdfDoc.numPages; pageNum++) {
+      const slot = this.createPageSlot(pageNum, firstHeight);
+      this.viewer.appendChild(slot);
+      slots.push(slot);
+    }
+
+    await this.renderPage(1, slots[0]);
+    this.observePageSlots(slots.slice(1));
+  }
+
+  createPageSlot(pageNum, height) {
+    const slot = document.createElement("div");
+    slot.className = "pdf-page";
+    slot.id = "page-" + pageNum;
+    slot.dataset.pageNum = String(pageNum);
+    slot.style.minHeight = height + "px";
+    return slot;
+  }
+
+  observePageSlots(slots) {
+    if (this.pageObserver) this.pageObserver.disconnect();
+    this.pageObserver = new IntersectionObserver(
+      (entries, observer) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          this.renderPage(
+            Number(entry.target.dataset.pageNum),
+            entry.target,
+          ).catch(() => this.markPageFailed(entry.target));
+        });
+      },
+      { rootMargin: "150% 0px" },
+    );
+    slots.forEach((slot) => this.pageObserver.observe(slot));
+  }
+
+  /** PDF.js cachea la página fallida: reintentar en el mismo documento no sirve, así que se avisa. */
+  markPageFailed(slot) {
+    const lang = localStorage.getItem("language") || "es";
+    slot.classList.add("pdf-page-error");
+    slot.textContent =
+      lang === "en"
+        ? "This page could not be loaded. Reload to try again."
+        : "No se pudo cargar esta página. Recargá para reintentar.";
+  }
+
+  async renderPage(pageNum, slot) {
     try {
       const page = await this.pdfDoc.getPage(pageNum);
 
-      // Crear contenedor para la página
-      const pageDiv = document.createElement("div");
+      // Reutilizar el hueco reservado o crear el contenedor de la página
+      const pageDiv = slot || document.createElement("div");
       pageDiv.className = "pdf-page";
       pageDiv.id = "page-" + pageNum;
 
@@ -183,7 +241,11 @@ class PdfLoader {
       }
 
       pageDiv.appendChild(wrapped.wrap);
-      this.viewer.appendChild(pageDiv);
+      if (slot) {
+        slot.style.minHeight = "";
+      } else {
+        this.viewer.appendChild(pageDiv);
+      }
     } catch (error) {
       console.error("Error renderizando página " + pageNum + ":", error);
       throw error;

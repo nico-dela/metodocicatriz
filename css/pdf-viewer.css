@@ -38,6 +38,19 @@
   overflow: visible;
 }
 
+.pdf-page-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 16px;
+  text-align: center;
+  color: #333;
+  font-family: "DINNextLTPro", sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
 #pdf-modal-content canvas {
   display: block;
   max-width: 100%;
