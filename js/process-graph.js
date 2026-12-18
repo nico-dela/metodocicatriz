@@ -201,13 +201,32 @@
     }
   }
 
+  /** Legend size in stage pixels, or null before the panel has layout. */
+  function measuredLegendBox() {
+    if (!els.legend || !els.overlay) return null;
+    var stage = els.overlay.querySelector(".process-graph-stage");
+    if (!stage) return null;
+    var legendRect = els.legend.getBoundingClientRect();
+    var stageRect = stage.getBoundingClientRect();
+    if (legendRect.width < 8 || legendRect.height < 8) return null;
+    return {
+      w: legendRect.right - stageRect.left + 16,
+      h: stageRect.bottom - legendRect.top + 16,
+    };
+  }
+
   /** Bottom-left pocket occupied by the category legend. */
   function legendReserve() {
     if (state.width < 8 || state.height < 8) return null;
     var compact =
       state.width < 700 || (state.width > state.height && state.height < 560);
-    var w = compact ? Math.min(152, state.width * 0.4) : 168;
-    var h = compact ? Math.min(220, state.height * 0.52) : 240;
+    var w = compact ? Math.min(168, state.width * 0.46) : 168;
+    var h = compact ? Math.min(state.height * 0.58, 340) : 240;
+    var measured = measuredLegendBox();
+    if (measured) {
+      w = Math.max(w, measured.w);
+      h = Math.max(h, measured.h);
+    }
     return {
       left: 0,
       top: state.height - h,
@@ -590,7 +609,7 @@
         ),
       );
       if (orbitR > maxOrbitFromHub) orbitR = maxOrbitFromHub;
-      var omega = dir * (0.028 + (local % 4) * 0.007);
+      var omega = dir * (0.014 + (local % 4) * 0.0035);
       var birth = 0.92 + (local % 5) * 0.01;
       var startX = hub.x + Math.cos(phase) * orbitR * birth;
       var startY = hub.y + Math.sin(phase) * orbitR * birth * 0.82;
@@ -634,6 +653,65 @@
     state.hubs = hubs;
     state.nodes = nodes;
     state.links = buildTagLinks(nodes);
+  }
+
+  /** Gap so stacked phone labels can sit apart after the one-time unpack. */
+  function stillLabelGap() {
+    var compact = state.width < 700 || state.height < 500;
+    return compact ? 52 : 48;
+  }
+
+  function nudgePairApart(a, b, gap) {
+    if (!a || !b || (a.pinned && b.pinned)) return;
+    if ((a.visibility || 1) < 0.2 || (b.visibility || 1) < 0.2) return;
+    var dx = a.x - b.x;
+    var dy = a.y - b.y;
+    var dist = Math.sqrt(dx * dx + dy * dy) + 0.01;
+    var minDist = (a.r || 12) + (b.r || 12) + gap;
+    if (dist >= minDist) return;
+    var push = (minDist - dist) * 0.35;
+    var ux = dx / dist;
+    var uy = dy / dist;
+    if (!a.pinned) {
+      a.x += ux * push;
+      a.y += uy * push;
+    }
+    if (!b.pinned) {
+      b.x -= ux * push;
+      b.y -= uy * push;
+    }
+  }
+
+  /**
+   * Phone and touch layouts skip live repulsion, so unpack once at open.
+   * Nodes stay put afterwards until the user drags one.
+   */
+  function spreadStillNodes() {
+    if (!state.userDriven) return;
+    var nodes = state.nodes;
+    var gap = stillLabelGap();
+    var steps = 28;
+    var s;
+    var i;
+    var j;
+    for (s = 0; s < steps; s++) {
+      for (i = 0; i < nodes.length; i++) {
+        for (j = i + 1; j < nodes.length; j++) {
+          nudgePairApart(nodes[i], nodes[j], gap);
+        }
+      }
+      for (i = 0; i < nodes.length; i++) {
+        snapOutOfReserves(nodes[i]);
+        clampNodePosition(nodes[i], true);
+      }
+    }
+    nodes.forEach(function (node) {
+      if (node.pinned) return;
+      node.orbitCx = node.x;
+      node.orbitCy = node.y;
+      node.vx = 0;
+      node.vy = 0;
+    });
   }
 
   function ensureProcessGraphCss() {
@@ -893,6 +971,7 @@
     });
     buildLabels();
     updateI18n();
+    spreadStillNodes();
     captureLayoutBase();
     state.resizeAdapt = 0;
     state.hubResizeTargets = null;
@@ -1377,17 +1456,16 @@
     };
   }
 
-  /** Starts near still, eases up to a muted cruise speed. */
+  /** Starts near still, eases up to a slow cruise. */
   function motionSpeedAt(elapsedSec) {
     if (state.userDriven) return 0;
     if (state.reducedMotion) return 0.65;
-    // Brief soft hold, then ease into a livelier cruise
     var hold = 1.2;
     if (elapsedSec < hold) return 0.04;
-    var rampSec = 12;
+    var rampSec = 18;
     var u = Math.min(1, Math.max(0, (elapsedSec - hold) / rampSec));
     var eased = u * u;
-    return 0.04 + eased * 0.72;
+    return 0.04 + eased * 0.28;
   }
 
   function simulate(elapsedSec) {
@@ -1397,12 +1475,10 @@
     var settle = state.enterProgress;
     var settleEase = settle * settle; // keep early forces very low
     var speed = state.motionSpeed;
-    var damp = state.userDriven ? 0.72 : 0.96 - settleEase * 0.05;
-    var pull = state.userDriven
-      ? 0
-      : 0.0035 + settleEase * 0.012;
+    var damp = state.userDriven ? 0.72 : 0.975 - settleEase * 0.015;
+    var pull = state.userDriven ? 0 : 0.002 + settleEase * 0.006;
     var compact = state.width < 700 || state.height < 500;
-    var labelClear = compact ? 28 : 48;
+    var labelClear = compact ? 40 : 48;
     var repelScale =
       (compact ? 0.22 : 0.14) + settleEase * (compact ? 0.55 : 0.42);
     var i;
@@ -1514,7 +1590,7 @@
           b.orbitCy -= fy * 0.4;
           b.bump = Math.min(1, (b.bump || 0) + 0.35);
           if (overlap > 0) {
-            var sep = overlap * 0.55;
+            var sep = overlap * 0.12;
             b.x -= (dx / dist) * sep;
             b.y -= (dy / dist) * sep;
             b.orbitCx -= (dx / dist) * sep;
@@ -1528,7 +1604,7 @@
           a.orbitCy += fy * 0.4;
           a.bump = Math.min(1, (a.bump || 0) + 0.35);
           if (overlap > 0) {
-            var sepA = overlap * 0.55;
+            var sepA = overlap * 0.12;
             a.x += (dx / dist) * sepA;
             a.y += (dy / dist) * sepA;
             a.orbitCx += (dx / dist) * sepA;
@@ -1541,7 +1617,7 @@
           b.fx -= fx;
           b.fy -= fy;
           if (overlap > 0) {
-            var sepBoth = overlap * 0.5;
+            var sepBoth = overlap * 0.12;
             var sx = (dx / dist) * sepBoth;
             var sy = (dy / dist) * sepBoth;
             a.x += sx;
@@ -1635,9 +1711,9 @@
       node.vx = (node.vx + node.fx) * nodeDamp;
       node.vy = (node.vy + node.fy) * nodeDamp;
       var maxV =
-        0.45 + settleEase * 1.1 + flightAmt * 3.5 + bumpAmt * 2.2;
+        0.32 + settleEase * 0.5 + flightAmt * 2.8 + bumpAmt * 1.6;
       if (node.releaseEase && !flightAmt) maxV = Math.min(maxV, 1.2);
-      if (settle < 0.85 && !flightAmt && !bumpAmt) maxV = Math.min(maxV, 0.55);
+      if (settle < 0.85 && !flightAmt && !bumpAmt) maxV = Math.min(maxV, 0.4);
       var spd = Math.sqrt(node.vx * node.vx + node.vy * node.vy);
       if (spd > maxV) {
         node.vx = (node.vx / spd) * maxV;
@@ -2020,6 +2096,7 @@
     buildGraph(list);
     buildLabels();
     updateI18n();
+    spreadStillNodes();
     captureLayoutBase();
     state.layoutMode = layoutMode(state.width, state.height);
     state.resizeAdapt = 0;

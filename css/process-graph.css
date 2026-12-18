@@ -273,8 +273,10 @@
     left: max(10px, env(safe-area-inset-left, 0px));
     bottom: max(10px, env(safe-area-inset-bottom, 0px));
     z-index: 6;
-    padding: 8px 10px;
+    gap: 2px;
+    padding: 6px 8px;
     max-height: 42vh;
+    font-size: 0.72rem;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
@@ -285,8 +287,9 @@
   }
 
   .process-graph-legend-item {
-    min-height: 40px;
-    padding: 8px 10px;
+    gap: 8px;
+    min-height: 32px;
+    padding: 4px 8px;
   }
 
   .process-graph-hint {
